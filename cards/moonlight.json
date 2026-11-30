@@ -1,0 +1,221 @@
+{
+ "exam": "ml1",
+ "piece": "베토벤 피아노 소나타 14번 〈월광〉 Op.27-2 (1악장·3악장 발췌)",
+ "sections": {
+  "A": {
+   "file": "moonlight/a.mp3",
+   "desc": "월광 소나타 1악장 처음 부분(Adagio sostenuto) 약 40초 — 셋씩 묶인 잔잔한 반주 위로 선율이 흐르는 작고 여린 도입부"
+  },
+  "B": {
+   "file": "moonlight/b.mp3",
+   "desc": "월광 소나타 3악장 처음 부분(Presto agitato) 약 40초 — 빠른 음이 몰아치고 센 악센트가 터지는 격렬한 부분"
+  }
+ },
+ "facts": {
+  "ensemble": {
+   "B": "piano_solo"
+  },
+  "tempo": {
+   "A": "slow_walk",
+   "B": "very_fast"
+  },
+  "mood": {
+   "A": "dark_calm_minor",
+   "B": "fierce_minor"
+  },
+  "texture": {
+   "A": "melody_over_acc",
+   "B": "fast_runs_bass"
+  },
+  "sound": {
+   "A": "soft_legato",
+   "B": "bright_strong"
+  }
+ },
+ "items": [
+  {
+   "id": "F1",
+   "tpl": "ensemble",
+   "sec": "B",
+   "wrong": [
+    "string_quartet",
+    "orchestra",
+    "choir"
+   ],
+   "override": {
+    "explain": "㉡은 피아노 한 대로 연주하는 독주곡의 한 부분입니다.",
+    "why": {
+     "string_quartet": "현악 4중주는 바이올린 2·비올라·첼로로 연주합니다. ㉡은 건반악기인 피아노 한 대의 소리입니다.",
+     "orchestra": "오케스트라는 여러 악기가 함께 연주하는 편성입니다. ㉡은 피아노 한 대의 소리만 들립니다.",
+     "choir": "사람의 목소리(합창)는 들리지 않습니다. 피아노로만 연주하는 기악곡입니다."
+    }
+   }
+  },
+  {
+   "id": "F2",
+   "tpl": "tempo",
+   "sec": "A",
+   "wrong": [
+    "fast_flow",
+    "rit_stop",
+    "no_beat"
+   ],
+   "override": {
+    "explain": "㉠은 아주 느린 빠르기(Adagio sostenuto)로 일정하게 흐릅니다.",
+    "why": {
+     "fast_flow": "㉠은 빠르게 달리는 부분이 아니라 천천히 일정하게 흐르는 부분입니다.",
+     "rit_stop": "㉠ 구간에서는 빠르기가 크게 바뀌지 않고 일정한 느린 흐름이 이어집니다.",
+     "no_beat": "㉠은 셋씩 묶인 반주가 규칙적으로 이어져 박의 흐름을 느낄 수 있습니다."
+    }
+   }
+  },
+  {
+   "id": "F3",
+   "tpl": "tempo",
+   "sec": "B",
+   "wrong": [
+    "slow_sing",
+    "changing",
+    "no_beat"
+   ],
+   "override": {
+    "explain": "㉡은 매우 빠르고 격렬한 빠르기(Presto agitato)로 몰아치는 부분입니다.",
+    "why": {
+     "slow_sing": "㉡은 느리게 노래하는 부분이 아니라 빠르게 몰아치는 부분입니다.",
+     "changing": "㉡은 빠르기가 박마다 바뀌지 않고 빠른 흐름을 유지합니다.",
+     "no_beat": "㉡은 박이 분명하게 느껴지는 빠른 부분입니다."
+    }
+   }
+  },
+  {
+   "id": "F4",
+   "tpl": "mood",
+   "sec": "A",
+   "wrong": [
+    "bright_warm_major",
+    "playful",
+    "grand_march"
+   ],
+   "override": {
+    "explain": "㉠은 단조로, 작은 소리로 잔잔하게 이어지는 어둡고 쓸쓸한 부분입니다.",
+    "why": {
+     "bright_warm_major": "㉠은 밝고 포근한 장조가 아니라 어둡고 쓸쓸한 단조입니다.",
+     "playful": "㉠은 장난스럽거나 우스꽝스러운 부분이 아닙니다.",
+     "grand_march": "㉠은 행진곡처럼 웅장하고 엄숙한 부분이 아니라 조용히 흐르는 부분입니다."
+    }
+   }
+  },
+  {
+   "id": "F5",
+   "tpl": "mood",
+   "sec": "B",
+   "wrong": [
+    "bright_sing_major",
+    "peaceful_sway",
+    "playful"
+   ],
+   "override": {
+    "explain": "㉡은 단조로, 빠른 음과 센 악센트가 거세게 몰아치는 부분입니다.",
+    "why": {
+     "bright_sing_major": "㉡은 밝고 따뜻한 장조가 아니라 어둡고 거센 단조입니다.",
+     "peaceful_sway": "㉡은 느긋하고 평화로운 부분이 아니라 급하게 몰아치는 부분입니다.",
+     "playful": "㉡은 장난스러운 부분이 아닙니다."
+    }
+   }
+  },
+  {
+   "id": "L1b",
+   "tpl": "feel",
+   "sec": "A"
+  },
+  {
+   "id": "L1c",
+   "tpl": "feel",
+   "sec": "B"
+  },
+  {
+   "id": "L2b",
+   "tpl": "contrast"
+  },
+  {
+   "id": "T1",
+   "tpl": "texture",
+   "sec": "A",
+   "wrong": [
+    "fast_runs_bass",
+    "dialogue",
+    "canon"
+   ],
+   "override": {
+    "explain": "㉠은 낮은 소리가 받치고, 셋씩 묶인 잔잔한 반주 위로 선율이 노래하듯 흐릅니다.",
+    "why": {
+     "fast_runs_bass": "이것은 ㉡처럼 빠르게 몰아치는 부분의 짜임입니다. ㉠은 잔잔한 반주 위로 선율이 노래하는 부분입니다.",
+     "dialogue": "이 곡은 피아노 한 대로 연주하므로 여러 악기가 선율을 주고받지 않습니다.",
+     "canon": "㉠에는 같은 선율을 차례로 따라 하는 짜임(돌림노래)이 나오지 않습니다."
+    }
+   }
+  },
+  {
+   "id": "T2",
+   "tpl": "texture",
+   "sec": "B",
+   "wrong": [
+    "melody_over_acc",
+    "dialogue",
+    "canon"
+   ],
+   "override": {
+    "explain": "㉡은 빠르게 오르내리는 음들이 중심이 되고, 낮은 소리가 강하게 받쳐 줍니다.",
+    "why": {
+     "melody_over_acc": "이것은 ㉠처럼 잔잔한 부분의 짜임입니다. ㉡은 빠른 음들이 몰아치는 부분입니다.",
+     "dialogue": "이 곡은 피아노 한 대로 연주하므로 여러 악기가 선율을 주고받지 않습니다.",
+     "canon": "㉡에는 같은 선율을 차례로 따라 하는 짜임(돌림노래)이 나오지 않습니다."
+    }
+   }
+  },
+  {
+   "id": "M1",
+   "tpl": "sound",
+   "sec": "A",
+   "wrong": [
+    "staccato",
+    "harsh",
+    "on_off"
+   ],
+   "override": {
+    "explain": "㉠은 음들이 이어지며 울림이 번지듯 부드럽게 들립니다. (베토벤은 1악장을 페달을 밟아 연주하도록 지시했습니다.)",
+    "why": {
+     "staccato": "㉠은 짧게 끊어 치는 소리가 아니라 길게 이어지는 소리입니다.",
+     "harsh": "㉠은 날카롭고 시끄러운 부분이 아니라 조용하고 부드러운 부분입니다.",
+     "on_off": "㉠에서 소리는 사라졌다 나타나지 않고 끊김 없이 이어집니다."
+    }
+   }
+  },
+  {
+   "id": "M2",
+   "tpl": "sound",
+   "sec": "B",
+   "wrong": [
+    "soft_legato",
+    "whisper",
+    "long_tones"
+   ],
+   "override": {
+    "explain": "㉡은 빠른 음이 또렷하게 이어지고 센 악센트가 강하게 터져 나옵니다.",
+    "why": {
+     "soft_legato": "㉡은 소리가 번지듯 부드럽게 이어지는 것이 아니라 또렷하게 몰아칩니다.",
+     "whisper": "㉡은 속삭이듯 작은 소리가 아니라 크고 센 소리가 나옵니다.",
+     "long_tones": "㉡은 긴 소리가 아니라 빠른 음이 쉬지 않고 이어지는 부분입니다."
+    }
+   }
+  },
+  {
+   "id": "IM1",
+   "tpl": "imagine"
+  },
+  {
+   "id": "L5",
+   "tpl": "reason"
+  }
+ ]
+}
