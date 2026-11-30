@@ -2646,6 +2646,7 @@ function getStudentUrl(){
   if(saved) return saved;
   try{
     if(/^https:\/\/claude\.ai\/artifact\//.test(location.href)) return location.href.split('?')[0].split('#')[0];
+    if(/^https:\/\/[^\/]+\.github\.io\//.test(location.href)) return location.href.split('?')[0].split('#')[0];
     if(document.referrer && /^https:\/\/claude\.ai\/artifact\//.test(document.referrer)) return document.referrer.split('?')[0].split('#')[0];
   }catch(e){}
   return DEFAULT_STUDENT_URL;
@@ -2804,6 +2805,9 @@ function guardSize(){
   if(land!==null && Guard.land!==land){ Guard.land=land; Guard.hold=Date.now()+900; setTimeout(()=>{ guardBase(); Guard.small=false; },900); return; }
   if(w>Guard.maxW) Guard.maxW=w; if(h>Guard.maxH) Guard.maxH=h;
   const ae=document.activeElement||{}; const typing=ae.tagName==='TEXTAREA'||(ae.tagName==='INPUT'&&/^(text|search|tel|number|email|url|password)?$/i.test(ae.type||''));
+  /* 키보드를 쓰다 제출 버튼을 누르면 입력칸 포커스가 먼저 빠지고 키보드가 내려가는 동안 화면이 작아 보임 → 입력 직후 2.5초는 분할 판정 유예 */
+  if(typing) Guard.kbUntil=Date.now()+2500;
+  if(Date.now()<(Guard.kbUntil||0)) return;
   const wr=w/(Guard.maxW||w), hr=h/(Guard.maxH||h);
   const kb=typing&&Guard.kbResizes!==false;
   const small= wr<0.72 || (!kb && hr<0.6) || (kb && Guard.kbH>0 && h<Guard.kbH*0.7);
@@ -2835,6 +2839,7 @@ function guardStart(){
     const h0=window.innerHeight; clearTimeout(Guard.kt);
     Guard.kt=setTimeout(()=>{ const h1=window.innerHeight; if(h1<h0*0.85){ Guard.kbResizes=true; Guard.kbH=h1; } else { Guard.kbResizes=false; Guard.kbH=0; } },1100);
   });
+  document.addEventListener('focusout',e=>{ const t=e.target||{}; if(t.tagName==='TEXTAREA'||t.tagName==='INPUT') Guard.kbUntil=Date.now()+2500; });
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) guardAway(); else if(!document.hasFocus||document.hasFocus()) guardBack(); });
   /* 기존의 휴대폰 3000ms 유예 허점을 제거하고 550ms로 단축하여 팝업·알림창 터치 우회 차단 */
   window.addEventListener('blur',()=>{
