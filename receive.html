@@ -30,10 +30,6 @@ button,a.btn{display:inline-block;margin-top:14px;padding:12px 18px;border-radiu
   <div class="who" id="who" hidden></div>
   <button id="go" type="button">접수하기</button>
   <p class="st" id="st" role="status"></p>
-  <div id="after" hidden>
-    <p>위에 ‘접수했어요’가 보이면 끝이에요. 확인 창은 열리지 않아도 괜찮아요. 열 수 있는 기기에서만 아래 링크를 눌러 보세요.</p>
-    <a id="open" target="_blank" rel="noopener" href="#" style="font-size:13px;color:var(--muted)">접수 확인 창 열기 (선택)</a>
-  </div>
 </main>
 <script>
 (function(){
@@ -56,20 +52,23 @@ const ta=$('#code'), who=$('#who'), st=$('#st');
 ta.addEventListener('input',()=>{
   const p=parse(ta.value);
   if(p){ who.hidden=false; who.textContent='학번 '+p.id+' · 이름 '+p.nm; } else { who.hidden=true; }
-  st.textContent=''; $('#after').hidden=true;
+  st.textContent='';
 });
 $('#go').addEventListener('click',()=>{
   const p=parse(ta.value);
   if(!p){ st.textContent='제출 코드를 찾지 못했어요. NK1. 로 시작하는 코드 전체를 붙여넣어 주세요.'; st.className='st err'; return; }
   if(p.code.length>=6000){ st.textContent='코드가 너무 길어요. 선생님께 코드를 직접 전달해 주세요.'; st.className='st err'; return; }
-  const q=new URLSearchParams({a:'submit',ui:'1',id:p.id,nm:p.nm,lv:String(p.lv),sp:String(p.sp),d:p.code});
+  const q=new URLSearchParams({a:'submit',ui:'0',id:p.id,nm:p.nm,lv:String(p.lv),sp:String(p.sp),d:p.code});
   const u=SHEET_URL+(SHEET_URL.includes('?')?'&':'?')+q.toString();
   const btn=$('#go'); btn.disabled=true; st.textContent='보내는 중…'; st.className='st';
-  fetch(u,{mode:'no-cors',keepalive:true}).then(()=>{
-    const d=new Date(), t=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
-    st.textContent='✅ '+p.id+' '+p.nm+' 접수했어요 ('+t+'). 이 화면을 캡처해 두면 확인에 도움이 돼요.'; st.className='st ok';
-    $('#open').href=u; $('#after').hidden=false; btn.disabled=false; btn.textContent='다시 접수하기';
-  }).catch(()=>{
+  fetch(u,{credentials:'omit',cache:'no-store',keepalive:true}).then(r=>r.text().then(t=>{
+    let j=null; try{ j=JSON.parse(t); }catch(e){}
+    btn.disabled=false;
+    if(j&&j.ok===false){ st.textContent='❌ 접수하지 못했어요. 다시 눌러 보고, 계속 안 되면 선생님께 코드를 직접 보내 주세요.'; st.className='st err'; return; }
+    const d=new Date(), tm=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+    st.textContent= (j&&j.ok===true? '✅ ' : '⚠️ 보냈지만 확인 응답이 없어요. ')+p.id+' '+p.nm+' 접수했어요 ('+tm+'). 이 화면을 캡처해 두면 확인에 도움이 돼요.'; st.className= j&&j.ok===true? 'st ok' : 'st';
+    btn.textContent='다시 접수하기';
+  })).catch(()=>{
     st.textContent='❌ 전송하지 못했어요. 인터넷 연결(와이파이/데이터)을 확인하고 다시 눌러 보세요. 계속 안 되면 선생님께 코드를 직접 보내 주세요.'; st.className='st err';
     btn.disabled=false;
   });
