@@ -2826,8 +2826,26 @@ function guardSize(){
   if(small && !Guard.small){ Guard.small=true; guardCount('sp'); }
   else if(!small && wr>=0.8 && (typing||hr>=0.75)) Guard.small=false;
 }
+/* ----- 실시간 접속 신호 (교사용 현황판용, 12초마다) ----- */
+const Live={iv:null};
+function liveSend(stat){
+  if(!hasSheet()||!St.id) return;
+  let ans=0; const total=NK.ITEMS.length;
+  try{
+    ans=NK.ITEMS.filter(it=>{
+      let v=St.a[it.id];
+      if(Timer.cur&&Timer.cur.some(c=>c.id===it.id)){ try{ v=readItem(it); }catch(e){} }
+      return !isBlank(it,v);
+    }).length;
+  }catch(e){}
+  const q=new URLSearchParams({a:'hb',id:St.id,nm:St.nm,ans:String(ans),tot:String(total),lv:String(St.lv||0),sp:String(St.sp||0),lf:String(Math.round(curLfMs()/1000)),aw:Guard.away?'1':'0',s:stat||'on'});
+  try{ fetch(SHEET_URL+(SHEET_URL.includes('?')?'&':'?')+q.toString(),{mode:'no-cors',keepalive:true}).catch(()=>{}); }catch(e){}
+}
+function liveStart(){ liveStop(); liveSend('on'); Live.iv=setInterval(()=>liveSend('on'),12000); }
+function liveStop(){ if(Live.iv){ clearInterval(Live.iv); Live.iv=null; } }
 function guardStart(){
   Guard.on=true;
+  liveStart();
   if(Guard.land===undefined) Guard.land=guardLand();
   if(!Guard.maxW) guardBase();
   if(Guard.wired) return; Guard.wired=true;
@@ -2906,7 +2924,7 @@ function timerStart(){
 function guardStop(){
   if(Guard.away) guardBack();
   flushUnitTime();
-  Guard.on=false; Guard.timerOn=false;
+  Guard.on=false; Guard.timerOn=false; liveStop();
   const et=$('#examtimer'); if(et) et.style.display='none';
   const g=$('#guard'); if(g) g.classList.remove('on');
 }
@@ -3172,6 +3190,7 @@ function finish(opened){
 
 function renderDone(state){
   if(!state) state=St.sent==='sheet'? 'sheet' : St.sent? 'ok' : 'none';
+  if(St.sent) liveSend('done');
   const total=NK.ITEMS.length;
   const answered=NK.ITEMS.filter(it=>!isBlank(it,St.a[it.id])).length;
   const lf=Math.round(curLfMs()/1000);
