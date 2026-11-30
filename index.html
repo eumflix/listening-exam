@@ -2743,6 +2743,11 @@ function guardCount(kind){
   St[kind]=(St[kind]||0)+1; saveDraft(); guardChip();
   guardBanner(kind==='lv'? '화면을 벗어났어요! 이탈 횟수와 시간이 선생님께 보고돼요!' : '화면이 분할되었거나 작아졌어요! 선생님께 보고돼요!');
 }
+/* 입력 중 이전/다음 버튼으로 화면을 다시 그릴 때: 포커스 있던 입력칸이 사라지며 키보드가 닫히는 동안 일시적으로 포커스 상실로 보이는 현상 방지 */
+function guardNav(){
+  Guard.navUntil=Date.now()+4000;
+  try{ const ae=document.activeElement; if(ae&&ae!==document.body&&ae.blur) ae.blur(); }catch(e){}
+}
 function guardAway(){
   if(!Guard.on||Guard.away) return;
   Guard.away=true;
@@ -2823,7 +2828,9 @@ function guardStart(){
   setInterval(()=>{
     if(!Guard.on) return;
     guardSize();
-    const unfocused=document.hidden || (typeof document.hasFocus==='function' && !document.hasFocus());
+    const navGrace=!document.hidden && Date.now()<(Guard.navUntil||0);
+    if(navGrace && typeof document.hasFocus==='function' && !document.hasFocus()){ try{ window.focus(); }catch(e){} }
+    const unfocused=document.hidden || (!navGrace && typeof document.hasFocus==='function' && !document.hasFocus());
     if(unfocused){
       Guard.unfocusTicks=(Guard.unfocusTicks||0)+1;
       if(!Guard.away && (document.hidden || Guard.unfocusTicks>=2)) guardAway();
@@ -3068,11 +3075,13 @@ function renderUnit(){
 
   const pv=$('#prev');
   if(pv) pv.addEventListener('click',()=>{
+    guardNav();
     flushUnitTime();
     its.forEach(it=>{ St.a[it.id]=readItem(it); });
     St.i--; saveDraft(); renderUnit(); window.scrollTo(0,0);
   });
   nextBtn.addEventListener('click',e=>{
+    guardNav();
     flushUnitTime();
     its.forEach(it=>{ St.a[it.id]=readItem(it); });
     const blanks=its.filter(it=>isBlank(it,St.a[it.id]));
