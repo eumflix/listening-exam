@@ -97,6 +97,12 @@ summary{cursor:pointer;font-size:14px;color:var(--muted)}
   .fields{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#examtimer{position:fixed;right:10px;top:8px;z-index:40;display:none;padding:6px 10px;border-radius:999px;background:var(--surface);color:var(--fg);border:1px solid var(--line);font:600 14px/1 var(--mono);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+#examtimer.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+#examtimer.bad{background:var(--bad);color:#fff;border-color:transparent}
+#tmsg{position:fixed;left:12px;right:12px;top:48px;z-index:45;display:none;padding:12px 14px;border-radius:12px;font:600 14px/1.4 var(--sans);box-shadow:0 6px 24px rgba(0,0,0,.25);background:var(--warn);color:#fff}
+#tmsg.bad{background:var(--bad)}
+#tmsg.on{display:block}
 #guard{position:fixed;left:12px;right:12px;top:12px;z-index:50;display:none;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:var(--bad);color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25);font:500 14px/1.4 var(--sans)}
 #guard.on{display:flex}
 #guard b{font-size:16px}
@@ -2665,6 +2671,7 @@ function renderStart(d){
     <p class="lede">두 구간(㉠·㉡)의 음악을 귀 기울여 들으며 푸는 평가입니다.</p>
     <ul class="rules">
       <li>이어폰을 끼고, 음원은 몇 번이든 다시 들어도 됩니다.</li>
+      <li>제한 시간은 전체 <b>25분</b>이에요. 화면 오른쪽 위 시계로 남은 시간을 볼 수 있고, 5분 전·1분 전에 알려 줘요. 시간이 끝나면 그때까지 쓴 답이 <b>자동으로 제출</b>돼요.</li>
       <li>문제와 보기의 순서는 학생마다 달라요.</li>
       <li>제출하기 전까지는 ‘이전 문제’ 버튼으로 돌아가 답을 고칠 수 있어요. 제출한 뒤에는 고칠 수 없어요.</li>
       <li>느낌을 쓰는 문제에는 정답이 없어요. 직접 듣고 느낀 점을 진지하게 쓰면 점수를 받아요. (복사·붙여넣기 불가)</li>
@@ -2858,10 +2865,49 @@ function guardStart(){
   window.addEventListener('focus',()=>{ clearTimeout(Guard.bt); if(!document.hidden) guardBack(); });
   window.addEventListener('resize',()=>{ clearTimeout(Guard.rt); Guard.rt=setTimeout(guardSize,400); });
 }
+/* ----- 시험 제한 시간(전체 25분) · 5분/1분 전 경고 · 종료 시 자동 제출 ----- */
+const EXAM_LIMIT_MIN=25;
+const Timer={iv:null,w5:false,w1:false,mt:null,cur:null};
+function timerMsg(text,cls){
+  let m=$('#tmsg'); if(!m){ m=document.createElement('div'); m.id='tmsg'; m.setAttribute('role','alert'); document.body.appendChild(m); }
+  m.className=cls||''; m.textContent=text; m.classList.add('on'); clearTimeout(Timer.mt); Timer.mt=setTimeout(()=>m.classList.remove('on'),7000);
+}
+function timerLeftMs(){ return (St.firstT0||St.t0||Date.now())+EXAM_LIMIT_MIN*60000-Date.now(); }
+function timerTick(){
+  let el=$('#examtimer');
+  if(!Guard.on||!St.firstT0){ if(el) el.style.display='none'; return; }
+  if(!el){ el=document.createElement('div'); el.id='examtimer'; el.setAttribute('aria-label','남은 시간'); document.body.appendChild(el); }
+  const left=timerLeftMs();
+  if(left<=0){ examAutoSubmit(); return; }
+  const s=Math.ceil(left/1000), mm=Math.floor(s/60), ss=s%60;
+  el.textContent='⏱ '+mm+':'+String(ss).padStart(2,'0');
+  el.style.display='block';
+  el.className= s<=60? 'bad' : s<=300? 'warn' : '';
+  if(s<=300 && !Timer.w5){ Timer.w5=true; if(s>60) timerMsg('시험 종료 5분 전이에요. 답을 정리하고 제출 준비를 하세요.'); }
+  if(s<=60 && !Timer.w1){ Timer.w1=true; timerMsg('1분 남았어요! 시간이 끝나면 지금까지 쓴 답이 자동으로 제출돼요.','bad'); }
+}
+function examAutoSubmit(){
+  if(!Guard.on) return;
+  try{ (Timer.cur||[]).forEach(it=>{ St.a[it.id]=readItem(it); }); }catch(e){}
+  buildCode();
+  const u=sheetLink(); let sent=false;
+  if(u){ try{ fetch(u,{mode:'no-cors',keepalive:true}).catch(()=>{}); sent=true; }catch(e){} }
+  if(sent) St.sent='sheet';
+  saveDraft();
+  const el=$('#examtimer'); if(el) el.style.display='none';
+  renderDone(sent? 'auto' : 'fail'); window.scrollTo(0,0);
+}
+function timerStart(){
+  Timer.w5=false; Timer.w1=false;
+  if(timerLeftMs()<=300000) Timer.w5=true; /* 재개 시 이미 5분 이내면 5분 경고는 생략 */
+  if(!Timer.iv) Timer.iv=setInterval(timerTick,1000);
+  timerTick();
+}
 function guardStop(){
   if(Guard.away) guardBack();
   flushUnitTime();
-  Guard.on=false;
+  Guard.on=false; Guard.timerOn=false;
+  const et=$('#examtimer'); if(et) et.style.display='none';
   const g=$('#guard'); if(g) g.classList.remove('on');
 }
 
@@ -3021,6 +3067,7 @@ function renderUnit(){
     <span class="cap">‘이전 문제’로 돌아가 답을 고칠 수 있어요. 제출한 뒤에는 고칠 수 없어요.</span>
   </section>`;
   its.forEach(fillItem); syncOn();
+  Timer.cur=its; if(!Timer.iv||!Guard.timerOn){ Guard.timerOn=true; timerStart(); } else timerTick();
 
   /* 음원 실제 재생 시간 측정 (탐색바 드래그 조작 제외) */
   app.querySelectorAll('.aud[data-aud]').forEach(wrap=>{
@@ -3129,6 +3176,7 @@ function renderDone(state){
   const answered=NK.ITEMS.filter(it=>!isBlank(it,St.a[it.id])).length;
   const lf=Math.round(curLfMs()/1000);
   const head= state==='ok'? ['제출 완료','선생님께 제출했어요','수고했어요. 이제 이 화면을 닫아도 돼요.']
+    : state==='auto'? ['시간이 끝났어요','시간 종료로 답안을 자동 제출했어요','자동 제출은 확인 화면이 뜨지 않아요. 아래 ‘제출 확인 창 열기’를 눌러 새 창에 “제출 완료”가 보이는지 꼭 확인해 주세요.']
     : state==='sheet'? ['제출 창이 열렸어요','새 창에서 “제출 완료”를 확인하세요','새로 열린 창에 “제출 완료”가 보이면 끝이에요. 창이 열리지 않았거나 오류가 보이면 아래 버튼을 눌러 다시 열어 주세요.']
     : ['제출이 아직 끝나지 않았어요','자동 제출이 되지 않았어요','아래 제출 코드를 복사해 선생님께 보내 주세요.'];
   app.innerHTML=`<section class="card">
@@ -3136,7 +3184,7 @@ function renderDone(state){
     <h1>${head[1]}</h1>
     <p class="lede">${head[2]}</p>
     <p class="gsum">${esc(St.id)} ${esc(St.nm)} · 답한 문항 ${answered} / ${total} · 화면 이탈 ${St.lv||0}회(${lf}초) · 분할·축소 ${St.sp||0}회</p>
-    ${state==='ok'? '' : `<div class="row" style="margin:12px 0">${sheetLink()? `<a class="btn" id="nav" href="${esc(sheetLink())}" target="_blank" rel="noopener">${state==='sheet'?'제출 창 다시 열기':'새 창으로 제출하기'}</a>`:''}</div>`}
+    ${state==='ok'? '' : `<div class="row" style="margin:12px 0">${sheetLink()? `<a class="btn" id="nav" href="${esc(sheetLink())}" target="_blank" rel="noopener">${state==='auto'?'제출 확인 창 열기':state==='sheet'?'제출 창 다시 열기':'새 창으로 제출하기'}</a>`:''}</div>`}
     <div class="row" style="margin:6px 0 12px"><button class="btn ghost small" id="again">처음 화면으로</button></div>
     <details${state==='ok'||state==='sheet'?'':' open'} class="coded"><summary>제출 코드 ${state==='ok'||state==='sheet'?'보기':''}</summary>
       <label class="field" style="margin-top:10px"><span>제출 코드</span><textarea class="codebox" id="code" rows="5" readonly></textarea></label>
