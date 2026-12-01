@@ -71,6 +71,7 @@ const DEFAULT_WRONG={
 };
 
 const fill=(s,sec)=>String(s||'').replace(/\{m\}/g,MARK[sec]||'');
+const mmss=t=>{ t=Math.max(0,Math.round(+t||0)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
 
 /* 객관식 틀 공통: 범주 cat, 카드 facts[cat][sec]가 정답 */
 function choiceTpl(cat,title,q,extra){
@@ -126,8 +127,9 @@ const TEMPLATES={
       const m=(card.moments||{})[spec.sec]; if(!m||!m.clips||m.clips.length<2) throw new Error(`카드 moments.${spec.sec}에 조각이 2개 이상 있어야 합니다.`);
       const ask=m.ask||'가장 세게 몰아치는 순간';
       return {q:fill(`{m}에서 잘라 낸 짧은 조각들이에요. 각각 들어 보고, ${ask}은 어느 것인지 고르세요.`,spec.sec),audio:[],sec:spec.sec,
-        options:m.clips.map((c,i)=>({key:'c'+i,t:`조각 ${'가나다라'[i]}`,from:c.from,to:c.to})),
-        okKeys:['c'+m.ok],explain:fill(m.explain||`{m}에서 ${ask}은 조각 ${'가나다라'[m.ok]}입니다.`,spec.sec),
+        /* 보기 글자는 교사용 보고서에 보일 시간 구간. 학생 화면은 화면 순서대로 '조각 가·나·다'로만 보인다 */
+        options:m.clips.map((c,i)=>({key:'c'+i,t:`${mmss(c.from)}~${mmss(c.to)}`,from:c.from,to:c.to})),
+        okKeys:['c'+m.ok],explain:fill(m.explain||`{m}에서 ${ask}은 ${mmss(m.clips[m.ok].from)}~${mmss(m.clips[m.ok].to)} 부분입니다.`,spec.sec),
         why:Object.fromEntries(m.clips.map((c,i)=>i===m.ok?null:['c'+i,c.why||'이 조각은 다른 조각보다 덜 그렇게 들립니다.']).filter(Boolean)),
         reasons:m.reasons||null};
     }},
@@ -200,6 +202,52 @@ function rulesText(items,units){
   return out;
 }
 
-const API={VOCAB,TEMPLATES,DEFAULT_WRONG,MARK,ELEMENTS,buildExam};
+/* ---- 페이지에 끼워 넣을 코드 만들기 (node·브라우저 공용) ---- */
+function b64OfBytes(u8){
+  if(typeof Buffer!=='undefined') return Buffer.from(u8).toString('base64');
+  let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s);
+}
+/* audio: {A:{name:'a.mp3', b64:'...'}, ...} */
+function studentBlock(student,audio,cardName){
+  const exc=Object.keys(student.sections).map(id=>{
+    const a=audio[id]; if(!a) throw new Error(`구간 ${id}의 음원이 없습니다.`);
+    const mime=/\.(m4a|mp4|aac)$/i.test(a.name)? 'audio/mp4' : /\.wav$/i.test(a.name)? 'audio/wav' : /\.ogg$/i.test(a.name)? 'audio/ogg' : 'audio/mpeg';
+    return `  {id:${JSON.stringify(id)},mark:${JSON.stringify(MARK[id])},file:${JSON.stringify('audio/'+a.name)},src:'data:${mime};base64,${a.b64}'}`;
+  }).join(',\n');
+  return `/*@@CARD-BEGIN*/
+/* 이 부분은 곡 카드(${cardName||'card'})에서 조립한 것입니다. 직접 고치지 말고 카드를 고친 뒤 다시 조립하세요. */
+const ELEMENTS=${JSON.stringify(student.elements)};
+const EXC=[
+${exc}
+];
+const MARK=${JSON.stringify(MARK)};
+const EXAM=${JSON.stringify(student.exam)};
+const ITEMS=${JSON.stringify(student.items)};
+const ITEM_BY_ID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const UNITS=${JSON.stringify(student.units)};
+/*@@CARD-END*/`;
+}
+function teacherBlock(teacher){
+  const kb=new TextEncoder().encode(JSON.stringify(teacher.key)); const mask='nk525';
+  const x=new Uint8Array(kb.length); for(let i=0;i<kb.length;i++) x[i]=kb[i]^mask.charCodeAt(i%mask.length);
+  return `/*@@CARD-BEGIN*/
+const EXAM=${JSON.stringify(teacher.exam)};
+const PIECE_NAME=${JSON.stringify(teacher.piece)};
+const ITEMS=${JSON.stringify(teacher.items.map(it=>{ const c=Object.assign({},it); delete c.tpl; return c; }))};
+const ITEM_BY_ID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const UNITS=${JSON.stringify(teacher.units)};
+const RULES=${JSON.stringify(teacher.rules)};
+const KEY_B64='${b64OfBytes(x)}';
+/*@@CARD-END*/`;
+}
+/* 학생 페이지 html의 시험 부분을 새 블록으로 바꾼다 */
+function injectStudent(html,blk){
+  if(html.includes('/*@@CARD-BEGIN*/')) return html.replace(/\/\*@@CARD-BEGIN\*\/[\s\S]*?\/\*@@CARD-END\*\//,()=>blk);
+  const a=html.indexOf('const ELEMENTS='), b=html.indexOf('function hash32',a);
+  if(a<0||b<0) throw new Error('학생 페이지에서 시험 부분을 찾지 못했습니다.');
+  return html.slice(0,a)+blk+'\n\n'+html.slice(b);
+}
+
+const API={VOCAB,TEMPLATES,DEFAULT_WRONG,MARK,ELEMENTS,buildExam,studentBlock,teacherBlock,injectStudent,b64OfBytes};
 if(typeof module!=='undefined'&&module.exports) module.exports=API; else root.NKEngine=API;
 })(typeof window!=='undefined'?window:globalThis);

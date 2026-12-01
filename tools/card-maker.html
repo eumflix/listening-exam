@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>감상평가 곡 만들기</title>
+<style>
+:root{--bg:#EDEFF6;--surface:#FBFBFE;--surface2:#F2F4FA;--fg:#171B36;--muted:#585F7E;--line:#D3D8E8;--accent:#3A4FB5;--accent-fg:#fff;--good:#1B7753;--bad:#AF372D;--warn:#85590A;--warn-soft:#FAEFD0}
+@media (prefers-color-scheme:dark){:root{--bg:#10122A;--surface:#181B37;--surface2:#1F2342;--fg:#E7E9F7;--muted:#9AA2CC;--line:#2D325C;--accent:#8FA1FF;--accent-fg:#0E1130;--good:#5FCB9F;--bad:#F29083;--warn:#E3B45C;--warn-soft:#37290E}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 'IBM Plex Sans KR','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;padding:20px 16px 80px}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:16px}
+.panel h2{margin:0 0 4px;font-size:18px}
+.sub{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:14.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{resize:vertical}
+.btn{font:600 14px/1 inherit;font-family:inherit;padding:10px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:6px 10px;font-size:13px;font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sec{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface2)}
+.sec h3{margin:0 0 8px;font-size:15px}
+canvas{width:100%;height:90px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:6px;margin:8px 0}
+.mono{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--muted)}
+.warn{background:var(--warn-soft);color:var(--warn);padding:8px 10px;border-radius:6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:500}
+.status{min-height:1.4em;font-size:13.5px;color:var(--muted)}
+.status.ok{color:var(--good)} .status.err{color:var(--bad)}
+.clip{display:grid;grid-template-columns:auto 80px 80px auto auto;gap:6px;align-items:center;margin:4px 0}
+.clip input[type=number]{padding:5px 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>감상평가 곡 만들기</h1>
+  <p class="lede">음원 두 개(㉠·㉡)를 올리면 셈여림 곡선과 '가장 센 순간'을 브라우저가 직접 찾습니다(토큰 0). 악기 편성·조성 같은 것은 아래 짧은 질문을 Claude에 한 번 물어 채우고, 마지막에 선생님이 확인합니다. 음원은 이 컴퓨터 밖으로 나가지 않습니다.</p>
+
+  <section class="panel">
+    <h2>1. 곡과 음원</h2>
+    <div class="grid">
+      <label class="f">곡 이름 (교사용 보고서에 표시)<input type="text" id="piece" placeholder="예: 비발디 〈사계〉 중 '겨울' 1악장"></label>
+      <label class="f">시험 버전표 (곡마다 달라야 이전 제출과 섞이지 않음)<input type="text" id="exam" class="mono" placeholder="예: vw1"></label>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="sec" data-sec="A"><h3>구간 ㉠</h3>
+        <input type="file" accept="audio/*" data-file="A">
+        <canvas data-env="A" width="900" height="90"></canvas>
+        <div class="note mono" data-info="A">음원을 고르면 분석합니다.</div>
+        <label class="f" style="margin-top:8px">구간 설명 (교사용)<input type="text" data-desc="A" placeholder="예: 1악장 처음 40초 — 잔잔한 반주 위 선율"></label>
+      </div>
+      <div class="sec" data-sec="B"><h3>구간 ㉡</h3>
+        <input type="file" accept="audio/*" data-file="B">
+        <canvas data-env="B" width="900" height="90"></canvas>
+        <div class="note mono" data-info="B">음원을 고르면 분석합니다.</div>
+        <label class="f" style="margin-top:8px">구간 설명 (교사용)<input type="text" data-desc="B" placeholder="예: 3악장 처음 40초 — 빠르게 몰아침"></label>
+      </div>
+    </div>
+    <p class="note">음원은 30~60초 길이를 권합니다. 학생 페이지 안에 그대로 들어가므로 파일이 크면 페이지도 무거워집니다(1MB 안팎 권장).</p>
+  </section>
+
+  <section class="panel">
+    <h2>2. 곡의 특징 (정답)</h2>
+    <p class="sub">아래 칸이 정답이 됩니다. ‘Claude에게 물을 질문 복사’를 눌러 Claude 대화창에 붙여넣고, 받은 답(한 줄)을 아래 칸에 붙여넣으면 자동으로 채워집니다. 빠르기는 음원 분석으로 먼저 추정해 둡니다.</p>
+    <div class="row"><button class="btn ghost small" id="askCopy" type="button">Claude에게 물을 질문 복사</button><span class="status" id="askSt"></span></div>
+    <textarea id="askAns" rows="2" class="mono" style="margin-top:8px" placeholder='Claude의 답을 여기에 붙여넣기 — 예: {"ensemble":{"A":"piano_solo","B":"piano_solo"},"tempo":{...}}'></textarea>
+    <table style="margin-top:12px"><thead><tr><th>항목</th><th>㉠</th><th>㉡</th></tr></thead><tbody id="facts"></tbody></table>
+  </section>
+
+  <section class="panel">
+    <h2>3. 순간 고르기 조각</h2>
+    <p class="sub">셈여림 곡선에서 찾은 조각입니다. ▶로 들어 보고, 시간과 정답을 고칠 수 있습니다.</p>
+    <div class="grid">
+      <div class="sec"><h3>㉠</h3><label class="f">묻는 것<select data-ask="A"><option>가장 세게 몰아치는 순간</option><option>가장 여리고 조용한 순간</option></select></label><div data-clips="A" class="note">음원을 올리면 나타납니다.</div></div>
+      <div class="sec"><h3>㉡</h3><label class="f">묻는 것<select data-ask="B"><option>가장 세게 몰아치는 순간</option><option>가장 여리고 조용한 순간</option></select></label><div data-clips="B" class="note">음원을 올리면 나타납니다.</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>4. 문항 고르기</h2>
+    <p class="sub">체크한 문항이 이 순서대로 들어갑니다(학생 화면에서는 규칙에 맞게 섞임). 객관식은 자동 채점, ‘낱말 감상평’은 낱말 수·글자 수로 자동 채점, 쓰기 문항만 Claude 판정을 씁니다.</p>
+    <table><thead><tr><th></th><th>문항</th><th>구간</th><th>채점</th></tr></thead><tbody id="tpls"></tbody></table>
+    <div class="grid" style="margin-top:12px">
+      <label class="f">들린 순서 문항의 사건 (구간 ㉠, 한 줄에 하나, 들린 순서대로 3~4개)<textarea data-events="A" rows="4" placeholder="잔잔한 반주가 먼저 흐른다&#10;높은 음역에서 선율이 나온다&#10;낮은 음으로 내려가며 조용해진다"></textarea></label>
+      <label class="f">들린 순서 문항의 사건 (구간 ㉡)<textarea data-events="B" rows="4"></textarea></label>
+    </div>
+    <label class="f" style="margin-top:12px">낱말 감상평에 보여 줄 낱말 (쉼표로 구분, 6~10개)<input type="text" id="kw" placeholder="쓸쓸한, 고요한, 몰아치는, 셋잇단음, 여린, 센, 낮은 음, 빠른"></label>
+  </section>
+
+  <section class="panel">
+    <h2>5. 만들기</h2>
+    <div class="row">
+      <button class="btn" id="mkCard" type="button">곡 카드 내려받기 (.json)</button>
+      <label class="btn ghost" style="cursor:pointer">학생 페이지 만들기 — 지금 index.html 고르기<input type="file" id="baseHtml" accept=".html" hidden></label>
+      <button class="btn ghost" id="mkTeacher" type="button">교사용 정답표 코드 내려받기</button>
+    </div>
+    <p class="status" id="outSt"></p>
+    <p class="note">학생 페이지는 index.html의 시험 부분만 바뀐 새 파일로 내려받아집니다. 교사용 정답표 코드는 Claude에게 “교사용 아티팩트에 이 정답표를 넣어 줘”라고 주면 됩니다.</p>
+  </section>
+</div>
+
+<script src="../engine/templates.js"></script>
+<script>
+(function(){
+'use strict';
+const E=window.NKEngine, $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const S={A:{},B:{}}; /* 구간별: name, bytes, buf(AudioBuffer), env, dur, bpm, clips, ok */
+const CATS=[['ensemble','악기 편성'],['tempo','빠르기'],['mood','분위기'],['texture','소리의 짜임'],['sound','소리 느낌']];
+const mmss=t=>{ t=Math.max(0,Math.round(+t||0)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st=(sel,msg,cls)=>{ const e=$(sel); e.textContent=msg; e.className='status'+(cls?' '+cls:''); };
+
+/* ---- 정답 칸 ---- */
+$('#facts').innerHTML=CATS.map(([c,nm])=>`<tr><td>${nm}</td>${['A','B'].map(s=>`<td><select data-fact="${c}" data-s="${s}"><option value="">(고르기)</option>${Object.entries(E.VOCAB[c]).map(([k,v])=>`<option value="${k}">${esc(v.t)}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
+
+/* ---- 문항 목록 (권장 구성: 깊게 듣고 채점은 쉽게) ---- */
+const TPL_ROWS=[
+  ['ensemble','악기 편성','B',true,'자동'],['tempo','빠르기','A',true,'자동'],['tempo','빠르기','B',true,'자동'],
+  ['mood','분위기','A',true,'자동'],['mood','분위기','B',true,'자동'],
+  ['moment','순간 고르기','B',true,'자동'],['moment','순간 고르기','A',false,'자동'],
+  ['texture','소리의 짜임','A',true,'자동'],['texture','소리의 짜임','B',true,'자동'],
+  ['sound','소리 느낌','A',false,'자동'],['sound','소리 느낌','B',false,'자동'],
+  ['order','들린 순서','A',false,'자동'],['order','들린 순서','B',false,'자동'],
+  ['feel','들은 느낌 쓰기','A',false,'Claude'],['feel','들은 느낌 쓰기','B',false,'Claude'],
+  ['contrast','㉠·㉡ 차이 쓰기','',false,'Claude'],['imagine','장면 상상 쓰기','',false,'Claude'],
+  ['kwessay','낱말 감상평','',true,'자동'],['reason','느낌과 근거 쓰기(종합)','',false,'Claude']
+];
+$('#tpls').innerHTML=TPL_ROWS.map((r,i)=>`<tr><td><input type="checkbox" data-t="${i}"${r[3]?' checked':''}></td><td>${r[1]}</td><td>${r[2]?E.MARK[r[2]]:'㉠·㉡'}</td><td class="note">${r[4]}</td></tr>`).join('');
+
+/* ---- 음원 분석: 셈여림 곡선(0.1초 단위), 센·여린 조각, 빠르기 추정 ---- */
+let AC=null;
+async function analyze(sec,file){
+  const info=$(`[data-info="${sec}"]`); info.textContent='분석 중…';
+  try{
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const buf=await AC.decodeAudioData(bytes.slice().buffer);
+    const ch=buf.getChannelData(0), sr=buf.sampleRate, hop=Math.round(sr*0.1);
+    const env=[]; for(let i=0;i+hop<=ch.length;i+=hop){ let s=0; for(let j=i;j<i+hop;j++) s+=ch[j]*ch[j]; env.push(Math.sqrt(s/hop)); }
+    const db=env.map(v=>20*Math.log10(v+1e-6));
+    Object.assign(S[sec],{name:file.name.replace(/[^\w.\-]/g,'_')||(sec.toLowerCase()+'.mp3'),bytes,buf,env:db,dur:buf.duration,bpm:estimateBpm(ch,sr)});
+    S[sec].clips=suggestClips(db,$(`[data-ask="${sec}"]`).value);
+    drawEnv(sec); drawClips(sec);
+    /* 빠르기는 정답 칸에 자동으로 넣지 않는다: 셋잇단음 반주처럼 잘게 쪼갠 음을 박으로 세면 느린 곡도 빠르게 나온다(월광 1악장 → 174) */
+    info.textContent=`${mmss(buf.duration)} · ${(file.size/1024/1024).toFixed(2)}MB · 음이 나는 간격 약 ${S[sec].bpm||'?'}회/분 (빠르기 정답이 아니라 참고용. 잘게 쪼갠 음까지 세므로 실제보다 빠르게 나올 수 있어요)`;
+    if(file.size>2.5*1024*1024) info.textContent+=' — 파일이 커요. 학생 페이지가 무거워질 수 있어요.';
+  }catch(e){ info.textContent='이 음원을 읽지 못했어요. mp3·m4a·wav 파일인지 확인하세요.'; }
+}
+function estimateBpm(ch,sr){
+  /* 23ms 단위 에너지 증가량(소리가 새로 나는 지점)의 자기상관으로 박 간격 추정. 느리고 자유로운 곡은 틀릴 수 있음 */
+  const hop=Math.round(sr*0.023), n=Math.floor(ch.length/hop); if(n<200) return 0;
+  const e=new Float32Array(n); for(let i=0;i<n;i++){ let s=0; for(let j=i*hop;j<(i+1)*hop;j++) s+=ch[j]*ch[j]; e[i]=Math.log(1e-6+s); }
+  const on=new Float32Array(n); for(let i=1;i<n;i++) on[i]=Math.max(0,e[i]-e[i-1]);
+  let best=0,bl=0; const minL=Math.round(60/200/0.023), maxL=Math.round(60/45/0.023);
+  for(let L=minL;L<=maxL;L++){ let s=0; for(let i=L;i<n;i++) s+=on[i]*on[i-L]; s/= (n-L); if(s>best){best=s;bl=L;} }
+  let bpm=bl? 60/(bl*0.023) : 0; while(bpm>0&&bpm<60) bpm*=2; while(bpm>200) bpm/=2;
+  return Math.round(bpm);
+}
+function suggestClips(db,ask){
+  const L=40; /* 4초 조각 */ const n=db.length; if(n<L*3) return [];
+  const mean=[]; for(let i=0;i+L<=n;i++){ let s=0; for(let j=i;j<i+L;j++) s+=db[j]; mean.push(s/L); }
+  const order=mean.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+  /* 조각끼리 최소 2초 이상 떨어지게(붙어 있으면 비슷하게 들려 답이 애매해짐) */
+  const far=(i,list)=>list.every(j=>Math.abs(i-j)>=L+20);
+  const loud=order[0][1];
+  const quiet=[]; for(let k=order.length-1;k>=0&&quiet.length<2;k--){ const i=order[k][1]; if(far(i,[loud].concat(quiet))) quiet.push(i); }
+  let want, rest;
+  if(/여리/.test(ask)){ want=quiet[0]; rest=[loud].concat(quiet.slice(1)); }
+  else { want=loud; rest=quiet; }
+  const picks=[want].concat(rest).filter(x=>x!=null).sort((a,b)=>a-b);
+  /* 정답 조각과 나머지의 크기 차이(dB). 3dB보다 작으면 귀로 구별하기 어렵다 */
+  const gap=Math.min(...rest.filter(x=>x!=null).map(i=>Math.abs(mean[want]-mean[i])));
+  return picks.map(i=>({from:+(i/10).toFixed(1),to:+((i+L)/10).toFixed(1),ok:i===want,gap:+gap.toFixed(1)}));
+}
+function drawEnv(sec){
+  const c=$(`[data-env="${sec}"]`), x=c.getContext('2d'), d=S[sec].env; const W=c.width,H=c.height;
+  x.clearRect(0,0,W,H); const lo=Math.max(-70,Math.min(...d)), hi=Math.max(...d);
+  x.fillStyle=getComputedStyle(document.body).getPropertyValue('--accent');
+  d.forEach((v,i)=>{ const h=Math.max(1,(v-lo)/(hi-lo||1)*(H-6)); x.fillRect(i/d.length*W,H-h,Math.max(1,W/d.length),h); });
+  (S[sec].clips||[]).forEach(cl=>{ x.fillStyle=cl.ok?'rgba(27,119,83,.25)':'rgba(133,89,10,.18)'; x.fillRect(cl.from/S[sec].dur*W,0,(cl.to-cl.from)/S[sec].dur*W,H); });
+}
+function drawClips(sec){
+  const box=$(`[data-clips="${sec}"]`); const cl=S[sec].clips||[];
+  if(!cl.length){ box.textContent='조각을 만들기에 음원이 짧아요(12초 이상 필요).'; return; }
+  box.innerHTML=cl.map((c,i)=>`<div class="clip"><span>조각 ${'가나다'[i]}</span><input type="number" step="0.1" min="0" value="${c.from}" data-cf="${sec}" data-i="${i}" aria-label="시작(초)"><input type="number" step="0.1" min="0" value="${c.to}" data-ct="${sec}" data-i="${i}" aria-label="끝(초)"><button class="btn ghost small" type="button" data-play="${sec}" data-i="${i}">▶</button><label class="note"><input type="radio" name="ok${sec}" data-ok="${sec}" data-i="${i}"${c.ok?' checked':''}> 정답</label></div>`).join('')
+    +(cl[0].gap!=null&&cl[0].gap<3? `<div class="warn" style="margin-top:6px">정답 조각과 다른 조각의 크기 차이가 ${cl[0].gap}dB로 작아요. 귀로 구별하기 어려울 수 있으니 직접 들어 보고 시간을 고치거나 이 구간의 순간 고르기는 빼 주세요.</div>` : cl[0].gap!=null? `<div class="note">정답 조각이 다른 조각보다 ${cl[0].gap}dB 이상 차이 나요.</div>` : '')
+    +'<div class="note">시간 단위는 초입니다.</div>';
+}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.cf){ S[t.dataset.cf].clips[+t.dataset.i].from=+t.value; drawEnv(t.dataset.cf); }
+  if(t.dataset.ct){ S[t.dataset.ct].clips[+t.dataset.i].to=+t.value; drawEnv(t.dataset.ct); }
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset.file&&t.files[0]) analyze(t.dataset.file,t.files[0]);
+  if(t.dataset.ok){ S[t.dataset.ok].clips.forEach((c,i)=>c.ok=i===+t.dataset.i); drawEnv(t.dataset.ok); }
+  if(t.dataset.ask&&S[t.dataset.ask].env){ S[t.dataset.ask].clips=suggestClips(S[t.dataset.ask].env,t.value); drawEnv(t.dataset.ask); drawClips(t.dataset.ask); }
+  if(t.id==='baseHtml'&&t.files[0]){ const f=t.files[0]; t.value=''; buildStudent(f); }
+});
+let src=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-play]'); if(!b) return;
+  const sec=b.dataset.play, c=S[sec].clips[+b.dataset.i];
+  try{ if(src) src.stop(); }catch(x){}
+  src=AC.createBufferSource(); src.buffer=S[sec].buf; src.connect(AC.destination); src.start(0,c.from,Math.max(0.2,c.to-c.from));
+});
+
+/* ---- Claude에게 물을 짧은 질문 (곡 이름만 보냄, 음원·학생 정보 없음) ---- */
+$('#askCopy').addEventListener('click',async()=>{
+  const piece=$('#piece').value.trim(); if(!piece){ st('#askSt','곡 이름을 먼저 써 주세요.','err'); return; }
+  const lists=CATS.map(([c,nm])=>`${c}(${nm}): `+Object.entries(E.VOCAB[c]).map(([k,v])=>`${k}=${v.t}`).join(' | ')).join('\n');
+  const q=`곡: ${piece}\n구간 A: ${$('[data-desc="A"]').value||'(설명 없음)'}\n구간 B: ${$('[data-desc="B"]').value||'(설명 없음)'}\n가장 널리 알려진 원곡 연주를 기준으로, 각 구간에 가장 알맞은 것을 아래 목록의 키에서만 골라 JSON 한 줄로만 답하세요. 설명은 쓰지 마세요.\n${lists}\n형식: {"ensemble":{"A":"키","B":"키"},"tempo":{...},"mood":{...},"texture":{...},"sound":{...}}`;
+  try{ await navigator.clipboard.writeText(q); st('#askSt','복사했어요. Claude 대화창에 붙여넣고, 받은 한 줄을 아래 칸에 붙여넣으세요.','ok'); }
+  catch(x){ $('#askAns').value=q; st('#askSt','자동 복사가 막혔어요. 아래 칸의 글을 직접 복사해 쓰세요.','err'); }
+});
+$('#askAns').addEventListener('input',()=>{
+  const m=$('#askAns').value.match(/\{[\s\S]*\}/); if(!m) return;
+  try{ const j=JSON.parse(m[0]); let n=0;
+    CATS.forEach(([c])=>['A','B'].forEach(s=>{ const v=j[c]&&j[c][s]; const sel=$(`select[data-fact="${c}"][data-s="${s}"]`); if(v&&E.VOCAB[c][v]){ sel.value=v; n++; } }));
+    st('#askSt',`${n}칸을 채웠어요. 틀린 칸이 없는지 들어 보고 확인하세요.`,'ok');
+  }catch(x){}
+});
+
+/* ---- 카드 만들기 ---- */
+function makeCard(){
+  const exam=$('#exam').value.trim(), piece=$('#piece').value.trim();
+  if(!exam||!/^[A-Za-z0-9_-]{2,12}$/.test(exam)) throw new Error('시험 버전표를 영문·숫자 2~12자로 써 주세요(곡마다 다르게).');
+  if(!piece) throw new Error('곡 이름을 써 주세요.');
+  ['A','B'].forEach(s=>{ if(!S[s].bytes) throw new Error(`구간 ${E.MARK[s]} 음원을 올려 주세요.`); });
+  const facts={}; CATS.forEach(([c])=>{ facts[c]={}; ['A','B'].forEach(s=>{ const v=$(`select[data-fact="${c}"][data-s="${s}"]`).value; if(v) facts[c][s]=v; }); });
+  const items=[]; const seen={};
+  $$('#tpls input[data-t]').forEach(cb=>{ if(!cb.checked) return; const r=TPL_ROWS[+cb.dataset.t]; const it={tpl:r[0]}; if(r[2]) it.sec=r[2];
+    const base=(r[0]+(r[2]||'')).replace(/[^A-Za-z]/g,''); seen[base]=(seen[base]||0)+1; it.id=base+(seen[base]>1?seen[base]:''); items.push(it); });
+  const moments={}; ['A','B'].forEach(s=>{ const c=(S[s].clips||[]).slice().sort((a,b)=>a.from-b.from); if(c.length>=2) moments[s]={ask:$(`[data-ask="${s}"]`).value,ok:Math.max(0,c.findIndex(x=>x.ok)),clips:c.map(x=>({from:x.from,to:x.to}))}; });
+  const events={}; ['A','B'].forEach(s=>{ const l=$(`[data-events="${s}"]`).value.split('\n').map(x=>x.trim()).filter(Boolean); if(l.length) events[s]=l; });
+  const keywords=$('#kw').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+  const card={exam,piece,sections:{A:{file:exam+'/'+S.A.name,desc:$('[data-desc="A"]').value},B:{file:exam+'/'+S.B.name,desc:$('[data-desc="B"]').value}},facts,moments,events,keywords,items};
+  E.buildExam(card); /* 빠진 칸이 있으면 여기서 알려 줌 */
+  return card;
+}
+function save(name,text,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:type||'application/octet-stream'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+$('#mkCard').addEventListener('click',()=>{ try{ const c=makeCard(); save(c.exam+'.json',JSON.stringify(c,null,1),'application/json'); st('#outSt',`곡 카드를 내려받았어요 (${c.items.length}문항). 음원 파일은 cards/${c.exam}/ 폴더에 같이 두세요.`,'ok'); }catch(e){ st('#outSt',e.message,'err'); } });
+$('#mkTeacher').addEventListener('click',()=>{ try{ const c=makeCard(); save(c.exam+'-teacher-card.js',E.teacherBlock(E.buildExam(c).teacher),'text/javascript'); st('#outSt','교사용 정답표 코드를 내려받았어요.','ok'); }catch(e){ st('#outSt',e.message,'err'); } });
+/* 자체 시험: tools/card-maker.html#selftest — 월광 음원으로 분석·카드·조립까지 돌려 결과를 #selftest에 적는다 */
+if(location.hash==='#selftest') (async()=>{
+  const out=document.createElement('pre'); out.id='selftest'; document.body.appendChild(out);
+  const log=m=>{ out.textContent+=m+'\n'; };
+  try{
+    for(const s of ['A','B']){ const r=await fetch(`../cards/moonlight/${s.toLowerCase()}.mp3`); const f=new File([await r.blob()],s.toLowerCase()+'.mp3',{type:'audio/mpeg'}); await analyze(s,f);
+      log(`${s}: ${mmss(S[s].dur)} bpm=${S[s].bpm} clips=${JSON.stringify(S[s].clips)}`); }
+    $('#piece').value='월광 시험'; $('#exam').value='mltest';
+    const card=await (await fetch('../cards/moonlight.json')).json();
+    Object.entries(card.facts).forEach(([c,o])=>Object.entries(o).forEach(([s,v])=>{ $(`select[data-fact="${c}"][data-s="${s}"]`).value=v; }));
+    $('[data-events="A"]').value='잔잔한 반주가 먼저 흐른다\n높은 음역에서 선율이 나온다\n낮은 음으로 내려가며 조용해진다';
+    $('#kw').value='쓸쓸한, 고요한, 몰아치는, 여린, 센, 빠른, 느린, 어두운';
+    $$('#tpls input[data-t]').forEach(cb=>{ const r=TPL_ROWS[+cb.dataset.t]; if(r[0]==='order'&&r[2]==='A') cb.checked=true; });
+    const c=makeCard(); const ex=E.buildExam(c);
+    log(`card items=${c.items.length} ids=${c.items.map(i=>i.id).join(',')}`);
+    log(`student types=${ex.student.items.map(i=>i.type).join(',')}`);
+    log(`teacherBlock=${E.teacherBlock(ex.teacher).length}B`);
+    log('SELFTEST OK');
+  }catch(e){ log('SELFTEST FAIL '+(e&&e.message)); }
+})();
+async function buildStudent(f){
+  try{
+    const c=makeCard(); const html=await f.text();
+    const audio={A:{name:S.A.name,b64:E.b64OfBytes(S.A.bytes)},B:{name:S.B.name,b64:E.b64OfBytes(S.B.bytes)}};
+    const out=E.injectStudent(html,E.studentBlock(E.buildExam(c).student,audio,c.exam+'.json'));
+    save('index.html',out,'text/html'); st('#outSt',`학생 페이지(index.html)를 만들었어요 — ${c.items.length}문항, 버전표 ${c.exam}.`,'ok');
+  }catch(e){ st('#outSt',e.message,'err'); }
+}
+})();
+</script>
+</body>
+</html>
