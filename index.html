@@ -2844,6 +2844,8 @@ function liveSend(stat){
 }
 function liveStart(){ liveStop(); liveSend('on'); Live.iv=setInterval(()=>liveSend('on'),12000); }
 function liveStop(){ if(Live.iv){ clearInterval(Live.iv); Live.iv=null; } }
+/* 글자를 입력하는 칸인지 */
+function guardTextField(t){ return !!t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|tel|number|email|url|password)?$/i.test(t.type||''))); }
 function guardStart(){
   Guard.on=true;
   liveStart();
@@ -2872,13 +2874,27 @@ function guardStart(){
     const h0=window.innerHeight; clearTimeout(Guard.kt);
     Guard.kt=setTimeout(()=>{ const h1=window.innerHeight; if(h1<h0*0.85){ Guard.kbResizes=true; Guard.kbH=h1; } else { Guard.kbResizes=false; Guard.kbH=0; } },1100);
   });
-  document.addEventListener('focusout',e=>{ const t=e.target||{}; if(t.tagName==='TEXTAREA'||t.tagName==='INPUT') Guard.kbUntil=Date.now()+2500; });
+  document.addEventListener('focusout',e=>{
+    const t=e.target||{};
+    if(t.tagName==='TEXTAREA'||t.tagName==='INPUT') Guard.kbUntil=Date.now()+2500;
+    /* 시험 화면 안(선택 칸 등)을 눌러 글쓰기 칸을 벗어난 경우: 키보드가 닫히는 동안의 포커스 상실은 이탈이 아님 */
+    if(guardTextField(t) && Date.now()-(Guard.tapAt||0)<1000) Guard.navUntil=Date.now()+3000;
+  });
+  ['pointerdown','pointerup','touchstart','touchend','mousedown'].forEach(ev=>document.addEventListener(ev,()=>{ Guard.tapAt=Date.now(); },{capture:true,passive:true}));
+  /* 글을 쓰는 중에 여백을 눌러도 입력칸과 키보드를 그대로 둔다 */
+  document.addEventListener('mousedown',e=>{
+    if(!Guard.on||!guardTextField(document.activeElement)) return;
+    const t=e.target;
+    if(t&&t.closest&&t.closest('input,textarea,select,button,a,label,audio,summary')) return;
+    e.preventDefault();
+  });
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) guardAway(); else if(!document.hasFocus||document.hasFocus()) guardBack(); });
   /* 기존의 휴대폰 3000ms 유예 허점을 제거하고 550ms로 단축하여 팝업·알림창 터치 우회 차단 */
   window.addEventListener('blur',()=>{
     clearTimeout(Guard.bt);
     Guard.bt=setTimeout(()=>{
-      if(Guard.on && (document.hidden || (document.hasFocus && !document.hasFocus()))) guardAway();
+      const grace=!document.hidden && Date.now()<(Guard.navUntil||0);
+      if(Guard.on && !grace && (document.hidden || (document.hasFocus && !document.hasFocus()))) guardAway();
     },550);
   });
   window.addEventListener('focus',()=>{ clearTimeout(Guard.bt); if(!document.hidden) guardBack(); });
