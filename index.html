@@ -2692,7 +2692,7 @@ function renderStart(d){
   $('#go').addEventListener('click',()=>{
     const id=$('#sid').value.trim(), nm=$('#snm').value.trim();
     if(!id||!nm){ const s=$('#sst'); s.textContent='학번과 이름을 모두 써 주세요.'; s.className='status err'; return; }
-    fullCheck(()=>{
+    fullCheck(()=>gateCheck(id,nm,()=>{
       const h=loadHist();
       const k=id.replace(/\s+/g,'');
       const prev=h.byId[k];
@@ -2711,8 +2711,21 @@ function renderStart(d){
       saveDraft();
       sendStartBeacon();
       renderUnit();
-    });
+    }));
   });
+  /* 명렬 게이트: 선생님이 켜 두면 명렬표에 있는 학번·이름만 시작할 수 있다(앱스스크립트 a=gate). */
+  function gateCheck(id,nm,go){
+    if(!hasSheet()){ go(); return; }
+    const s=$('#sst'); s.textContent='응시 자격을 확인하는 중…'; s.className='status';
+    const u=SHEET_URL+(SHEET_URL.includes('?')?'&':'?')+new URLSearchParams({a:'gate',id:id.replace(/\s+/g,''),nm:nm}).toString();
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),8000);
+    fetch(u,{signal:ctl.signal,cache:'no-store'}).then(r=>r.text()).then(t=>{
+      clearTimeout(to); let j=null; try{ j=JSON.parse(t); }catch(e){}
+      if(!j||typeof j.gate==='undefined'){ s.textContent=''; go(); return; }
+      if(j.gate&&!j.allowed){ s.textContent=j.msg||'명렬표에 없는 학번·이름입니다. 학번과 이름을 다시 확인하고, 맞다면 선생님께 말씀드리세요.'; s.className='status err'; return; }
+      s.textContent=''; go();
+    }).catch(()=>{ clearTimeout(to); s.textContent='응시 자격을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; s.className='status err'; });
+  }
   let checking=false;
   function fullCheck(go){
     if(checking) return; checking=true;
@@ -2727,7 +2740,7 @@ function renderStart(d){
   if(d){
     $('#resume').addEventListener('click',()=>{
       const id=$('#sid').value.trim()||d.id, nm=$('#snm').value.trim()||d.nm;
-      fullCheck(()=>{ Object.assign(St,d,{id,nm}); saveDraft(); renderUnit(); });
+      fullCheck(()=>gateCheck(id,nm,()=>{ Object.assign(St,d,{id,nm}); saveDraft(); renderUnit(); }));
     });
   }
 }
